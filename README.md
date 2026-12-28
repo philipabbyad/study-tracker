@@ -17,6 +17,10 @@ See `example-schedule.txt` for a minimal example of the expected file
 format (day headers, `[x]`/`[ ]` items, completion suffixes, and the
 `Last updated:` line).
 
+Day headers are `Weekday M/D/YYYY`, e.g. `Sat 1/2/2027`. Include the year so
+a schedule can cross New Year; a header without one is assumed to be in the
+current year. The year is left out of terminal output and the published page.
+
 An item can optionally start with a bracketed tag, e.g. `[CS201] Part A:
 ...` — useful for a schedule that interleaves more than one course/subject,
 since day headers can't be duplicated per calendar date, so items for
@@ -39,7 +43,7 @@ It never prompts and never writes to the file. It shows:
   what's left) for just the single oldest overdue day, to avoid a wall
   of text if you've fallen far behind.
 - **Today** *or* **Next up** (never both): if today's date header
-  (matching `Weekday M/D`, e.g. `Mon 8/24`) exists and still has
+  (e.g. `Mon 8/24/2026`) exists and still has
   unfinished items, shows **Today** with the full day's items (done and
   open both). Otherwise — today's fully logged, or there's no header for
   today at all — shows **Next up**: the single nearest upcoming day
@@ -52,7 +56,8 @@ It never prompts and never writes to the file. It shows:
 
 To check a day or span of days directly, without scrolling through the
 Progress/Overdue/Today/Next-up snapshot, pass `--date`. It takes one of
-three forms (plain `M/D`, no weekday prefix):
+three forms (`M/D` or `M/D/YYYY`, no weekday prefix; without a year, the
+current one is assumed):
 
 ```
 ./study-tracker.sh /path/to/schedule.txt --date "9/8"          # just that day
