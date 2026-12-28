@@ -23,6 +23,8 @@ Modes:
                         e.g. --date "9/8" "9/12".
   --date <N>            Snapshot the next N days starting today,
                         e.g. --date 7.
+                        Dates may include a year (--date "1/2/2027");
+                        without one, the current year is assumed.
                         (--date cannot be combined with --log.)
   --publish             Render the page and publish it to
                         $STUDY_TRACKER_SITE_DIR, then exit with a
@@ -53,6 +55,7 @@ PUBLISH_MODE=0
 DATE_MODE=0
 DATE_ARG1=""
 DATE_ARG2=""
+DATE_ARG_RE='^([0-9]{1,2})/([0-9]{1,2})(/([0-9]{4}))?$'
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --log) LOG_MODE=1; shift ;;
@@ -60,7 +63,7 @@ while [[ $# -gt 0 ]]; do
     --date)
       DATE_MODE=1
       DATE_ARG1="${2:?--date requires a date (e.g. 9/8), two dates for a range (e.g. 9/8 9/12), or a number of days (e.g. 7)}"
-      if [[ "$DATE_ARG1" =~ ^[0-9]{1,2}/[0-9]{1,2}$ && -n "${3:-}" && "$3" =~ ^[0-9]{1,2}/[0-9]{1,2}$ ]]; then
+      if [[ "$DATE_ARG1" =~ $DATE_ARG_RE && -n "${3:-}" && "$3" =~ $DATE_ARG_RE ]]; then
         DATE_ARG2="$3"
         shift 3
       else
@@ -82,7 +85,7 @@ if [[ $PUBLISH_MODE -eq 1 && ( $LOG_MODE -eq 1 || $DATE_MODE -eq 1 ) ]]; then
 fi
 
 YEAR=$(date +%Y)
-DAY_HEADER_RE='^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) ([0-9]{1,2})/([0-9]{1,2})'
+DAY_HEADER_RE='^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) ([0-9]{1,2})/([0-9]{1,2})(/([0-9]{4}))?'
 
 WEEKDAY=$(date +%a)
 MONTHDAY=$(date +%-m/%-d)
@@ -96,21 +99,22 @@ QUIT=0
 header_epoch() {
   local line="$1"
   if [[ "$line" =~ $DAY_HEADER_RE ]]; then
-    date -d "$YEAR-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}" +%s
+    date -d "${BASH_REMATCH[5]:-$YEAR}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}" +%s
   fi
 }
 
 date_str_epoch() {
   local mmdd="$1"
-  if [[ "$mmdd" =~ ^([0-9]{1,2})/([0-9]{1,2})$ ]]; then
-    date -d "$YEAR-${BASH_REMATCH[1]}-${BASH_REMATCH[2]}" +%s
+  if [[ "$mmdd" =~ $DATE_ARG_RE ]]; then
+    date -d "${BASH_REMATCH[4]:-$YEAR}-${BASH_REMATCH[1]}-${BASH_REMATCH[2]}" +%s
   fi
 }
 
+# Weekday and M/D only; the year is deliberately left out of anything displayed.
 header_label() {
   local line="$1"
   if [[ "$line" =~ $DAY_HEADER_RE ]]; then
-    echo "${BASH_REMATCH[0]}"
+    echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}/${BASH_REMATCH[3]}"
   else
     echo "$line"
   fi
@@ -279,7 +283,7 @@ HTML_HEAD
     if [[ "$line" =~ $DAY_HEADER_RE ]]; then
       [[ $day_open -eq 1 ]] && echo "  </div>"
       echo "  <div class=\"day\">"
-      echo "    <div class=\"day-header\">$(html_escape "$line")</div>"
+      echo "    <div class=\"day-header\">$(html_escape "$(header_label "$line")${line#"${BASH_REMATCH[0]}"}")</div>"
       day_open=1
       continue
     fi
